@@ -1,0 +1,23 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const html=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
+const script=html.match(/<script id="ocr-core">([\s\S]*?)<\/script>/)[1];
+const core=vm.runInNewContext(script+'\nNeuroCore');
+let tests=0;function test(name,fn){fn();tests++;console.log('PASS '+name)}
+const equal=(a,b)=>assert.equal(a,b);
+test('NRIC compact and formatted',()=>{equal(core.nric('900101011234'),'900101-01-1234');equal(core.nric('900101-01-1234'),'900101-01-1234')});
+test('NRIC impossible dates, shape and leap years',()=>{for(const x of ['901301011234','990230011234','010229011234','900101-011234','9001010112345'])equal(core.nric(x),null);equal(core.nric('000229011234'),'000229-01-1234')});
+test('NRIC constrained recovery and context',()=>{equal(core.nricCandidates('NRIC: 9O0101-01-1234')[0],'900101-01-1234');equal(core.nricCandidates('Random 9O0101-01-1234').length,0)});
+test('NRIC competing valid values fail closed',()=>{const r=core.extract([{text:'900101-01-1234',score:.99},{text:'900101-01-1235',score:.99}],'Malaysia MyKad — Front');equal(r.fields.identity_number.value,null);equal(r.fields.identity_number.reason,'Conflicting valid NRIC readings')});
+test('Two pass NRIC agreement',()=>{const r=core.extract([{text:'900101-01-1234',score:.95},{text:'900101011234',score:.92}],'Malaysia MyKad — Front');equal(r.fields.identity_number.value,'900101-01-1234')});
+test('One pass critical value requires review',()=>{const r=core.extract([{text:'900101-01-1234',score:.99}],'Malaysia MyKad — Front');equal(r.fields.identity_number.value,null)});
+const a='P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<',b='L898902C36UTO7408122F1204159ZE184226B<<<<<10';
+test('ICAO TD3 valid and invalid checksum',()=>{equal(core.td3(a,b).passport_number,'L898902C3');equal(core.td3(a,b.slice(0,-1)+'1'),null);equal(core.td3(a.slice(0,-1),b),null)});
+test('MRZ international auto detection',()=>equal(core.classify([{text:a+'\n'+b,score:.99}]).type,'International Passport / ICAO TD3'));
+test('Manual override',()=>equal(core.classify([{text:'INVOICE\nTotal: 106.00',score:.95}],'General Document').type,'General Document'));
+test('Unknown weak classification',()=>equal(core.classify([{text:'Hello world',score:.99}]).type,'Unknown'));
+test('Invoice and JSON contract',()=>{let text='INVOICE\nInvoice Number: X123\nTotal: 106.00';let r=core.extract([{text,score:.99},{text,score:.97}]);equal(r.document_type,'Invoice');equal(r.fields.total.value,'106.00');equal(JSON.parse(JSON.stringify(r)).full_transcription,text)});
+test('MyPR PNL literal only',()=>{const p={text:'MYPR\nPNL',score:.9};equal(core.extract([p,p],'Malaysia MyPR').fields.country_of_origin.value,'PNL')});
+test('Unrelated number not an NRIC',()=>equal(core.nricCandidates('001399012345').length,0));
+test('NRIC stress (10000 generated inputs)',()=>{for(let i=0;i<10000;i++){let v='02010101'+String(i).padStart(4,'0');equal(core.nric(v),'020101-01-'+String(i).padStart(4,'0'))}});
+test('No image data properties in export contract',()=>{const r=core.extract([{text:'Test',score:.9}],'General Document');assert(!Object.hasOwn(r,'image'));equal(r.tables.length,0)});
+console.log(tests+' parser tests passed.');

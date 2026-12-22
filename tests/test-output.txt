@@ -1,0 +1,16 @@
+PASS NRIC compact and formatted
+PASS NRIC impossible dates, shape and leap years
+PASS NRIC constrained recovery and context
+PASS NRIC competing valid values fail closed
+PASS Two pass NRIC agreement
+PASS One pass critical value requires review
+PASS ICAO TD3 valid and invalid checksum
+PASS MRZ international auto detection
+PASS Manual override
+PASS Unknown weak classification
+PASS Invoice and JSON contract
+PASS MyPR PNL literal only
+PASS Unrelated number not an NRIC
+PASS NRIC stress (10000 generated inputs)
+PASS No image data properties in export contract
+15 parser tests passed.
