@@ -1,0 +1,1 @@
+Upload → size/type checks → PDF rasterization or image decode → EXIF rotation → grayscale/CLAHE → two Tesseract passes → keyword/MRZ classification → label extraction → structural validation and conflict handling → per-page JSON → browser review/export. No external model is configured. Confidence is heuristic and not a probability of correctness.

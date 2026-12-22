@@ -1,0 +1,1 @@
+See README for Docker and local development. GitHub hosts source and CI; GitHub Pages cannot execute the Python API. Deploy the container to a private Docker-capable server. Public deployment requires the controls in SECURITY.md. Docker build has not been executed in this environment.
